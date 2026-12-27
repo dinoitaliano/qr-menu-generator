@@ -133,7 +133,7 @@ footer b{color:var(--gold);letter-spacing:3px}
   <p class="sub">Crea il QR code professionale del tuo locale: menù multilingua, allergeni, cartellini da tavolo stampabili e ordini WhatsApp. Gratis, senza registrazione.</p>
   <div class="herocta">
     <a class="btn gold" href="#editor">Crea il tuo menù gratis</a>
-    <a class="btn ghost" href="https://payhip.com/b/BwRbT" target="_blank" rel="noopener">Vedi la versione Pro</a>
+    <a class="btn ghost" href="#prezzi">Vedi la versione Pro</a>
   </div>
   <div class="badges"><span>✓ Nessuna registrazione</span><span>✓ IT · EN · AR · FR</span><span>✓ Allergeni UE</span><span>✓ Stampa A4 / A5</span></div>
 </header>
@@ -199,6 +199,7 @@ footer b{color:var(--gold);letter-spacing:3px}
   <section class="panel" aria-labelledby="h-qr">
     <h2 id="h-qr">4 · QR code e cartellini</h2>
     <p class="hint">Stile del codice, design del cartellino e formato di stampa. Ogni stile è testato per la scansione.</p>
+    <div class="ok"><b>Stampa professionale:</b> non ritagliare mai il bordo bianco intorno al QR (zona tranquilla obbligatoria). QR con link breve: minimo <b>3×3 cm</b>, consigliato 5×5 cm. QR gratuito con menù completo nel link: minimo <b>8×8 cm</b>. Usa carta opaca, evita riflessi e stampe sfocate, poi prova sempre con la fotocamera del telefono prima di esporre il cartellino.</div>
     <label>Stile QR</label><div class="chips" id="qrstyles" role="radiogroup" aria-label="Stile QR"></div>
     <label>Design cartellino da tavolo</label><div class="chips" id="carddesigns" role="radiogroup" aria-label="Design cartellino"></div>
     <div class="grid2">
@@ -211,6 +212,7 @@ footer b{color:var(--gold);letter-spacing:3px}
       <button class="btn" id="dlcard" type="button">⬇ Cartellino PNG</button>
       <button class="btn light" id="printbtn" type="button">🖨️ Stampa / PDF</button>
       <button class="btn light" id="dlsvg" type="button">⬇ QR vettoriale SVG</button>
+      <button class="btn light" id="dlqrpng" type="button">⬇ Solo QR PNG</button>
       <button class="btn light" id="dlmenu" type="button">⬇ File menù HTML</button>
       <button class="btn green" id="copylink" type="button">Copia link menù</button>
     </div>
@@ -242,7 +244,7 @@ footer b{color:var(--gold);letter-spacing:3px}
       <li>Statistiche di scansione</li>
       <li>Assistenza in italiano e darija</li>
     </ul>
-    <p style="opacity:.85;font-size:14px">La versione gratuita resta tua per sempre, senza scadenza.</p><p style="margin-top:12px"><a class="btn gold" href="https://payhip.com/b/BwRbT" target="_blank" rel="noopener">Acquista la versione Pro — 39 €</a></p>
+    <p style="opacity:.85;font-size:14px">La versione gratuita resta tua per sempre, senza scadenza.</p>
   </div>
 </aside>
 </main>
@@ -252,7 +254,7 @@ footer b{color:var(--gold);letter-spacing:3px}
     <a class="btn light" href="#editor">Inizia gratis</a></div>
   <div class="price-card hot"><h3>Pro ⭐</h3><div class="amt">39 €</div>
     <ul><li>Tutto il piano Gratis</li><li>Link breve personalizzato</li><li>Aggiornamenti senza ristampare</li><li>Logo e foto online</li><li>Statistiche scansioni</li></ul>
-    <a class="btn gold" href="https://payhip.com/b/BwRbT" target="_blank" rel="noopener">Acquista la versione Pro — 39 €</a></div>
+    <a class="btn gold" href="#editor">Prova gratis, passa a Pro dopo</a></div>
 </section>
 <section class="faq" aria-label="Domande frequenti">
   <h2>Domande frequenti</h2>
@@ -2764,11 +2766,14 @@ function resizeImage(file,max,cb){const img=new Image();const url=URL.createObje
   cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
   cb(cv.toDataURL("image/jpeg",0.82))};
  img.src=url}
-/* ---- QR drawing (styles scan-tested, quiet zone 4 modules) ---- */
-function qrMatrix(text,level){const qr=qrcode(0,level||(S.qrstyle==="logo"?"H":"Q"));qr.addData(text);qr.make();return qr}
+/* ---- QR drawing: Carlo QA specs — default correction M (Q only logo/short link), quiet zone 4 modules, near-black on white ---- */
+const QR_QUIET=4,QR_FG="#111111";
+function qrLevel(){return (S.qrstyle==="logo"||S.shortlink)?"Q":"M"}
+function qrMatrix(text,level){const qr=qrcode(0,level||qrLevel());qr.addData(text);qr.make();return qr}
+function qrMinPrintCm(n){return Math.max(3,Math.ceil((n+QR_QUIET*2)*0.11)/2)}
 function drawQR(canvas,text,size,style,fg){
- style=style||S.qrstyle;fg=fg||"#1a1210";
- const qr=qrMatrix(text),n=qr.getModuleCount(),quiet=4,total=n+quiet*2;
+ style=style||S.qrstyle;fg=fg||QR_FG;
+ const qr=qrMatrix(text),n=qr.getModuleCount(),quiet=QR_QUIET,total=n+quiet*2;
  canvas.width=size;canvas.height=size;
  const ctx=canvas.getContext("2d"),cell=size/total;
  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,size,size);ctx.fillStyle=fg;
@@ -2789,9 +2794,9 @@ function drawQR(canvas,text,size,style,fg){
   else drawInitial()}
  return n}
 function qrSVG(text){
- const qr=qrMatrix(text,"Q"),n=qr.getModuleCount(),quiet=4,total=n+quiet*2;let path="";
+ const qr=qrMatrix(text),n=qr.getModuleCount(),quiet=QR_QUIET,total=n+quiet*2;let path="";
  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))path+=`M${c+quiet} ${r+quiet}h1v1h-1z`;
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${path}" fill="#1a1210"/></svg>`}
+ const mm=Math.max(30,qrMinPrintCm(n)*10);return `<svg xmlns="http://www.w3.org/2000/svg" width="${mm}mm" height="${mm}mm" viewBox="0 0 ${total} ${total}"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${path}" fill="${QR_FG}"/></svg>`}
 /* ---- table cards (4 designs) ---- */
 function cardCanvas(w){
  w=w||900;const h=Math.round(w*1.42),cv=document.createElement("canvas");cv.width=w;cv.height=h;
@@ -2842,12 +2847,12 @@ function update(rebuildCats=true){
  const prev=$("preview");prev.innerHTML=menuHTML(S,curLang);bindMenu(prev,S);
  const link=menuLink();$("linkbox").textContent=link;
  qrError="";
- try{drawQR($("qrcanvas"),link,320)}catch(e){qrError=S.qrstyle==="logo"?"Lo stile «Logo al centro» richiede un menù più corto o il link breve Pro (correzione errori massima). Scegli un altro stile oppure accorcia il menù.":"Il menù è troppo lungo per un singolo QR gratuito. Accorcia descrizioni/traduzioni oppure usa il link breve Pro."}
+ let qrModules=0;try{qrModules=drawQR($("qrcanvas"),link,320)}catch(e){qrError=S.qrstyle==="logo"?"Lo stile «Logo al centro» richiede un menù più corto o il link breve Pro (correzione errori massima). Scegli un altro stile oppure accorcia il menù.":"Il menù è troppo lungo per un singolo QR gratuito. Accorcia descrizioni/traduzioni oppure usa il link breve Pro."}
  const dense=link.length>900;
  $("qrwarn").innerHTML=qrError?`<div class="warn">⚠️ ${qrError}</div>`
-  :S.shortlink?`<div class="ok">✓ Link breve attivo: QR leggero, aggiornabile senza ristampare.</div>`
-  :dense?`<div class="warn">ℹ️ Il QR gratuito contiene tutto il menù nel link (${link.length} caratteri): funziona, ma è denso. Stampa il cartellino grande (almeno 8×8 cm). Con il link breve Pro il QR diventa leggero e si aggiorna senza ristampare.</div>`
-  :`<div class="ok">✓ QR pronto: provalo inquadrandolo con la fotocamera del telefono.</div>`;
+  :S.shortlink?`<div class="ok">✓ Link breve attivo: QR leggero, aggiornabile senza ristampare. Stampa almeno ${qrMinPrintCm(qrModules)}×${qrMinPrintCm(qrModules)} cm (consigliato 5×5 cm), senza ritagliare il bordo bianco.</div>`
+  :dense?`<div class="warn">ℹ️ Il QR gratuito contiene tutto il menù nel link (${link.length} caratteri): funziona, ma è denso. Stampa il cartellino grande (almeno ${qrMinPrintCm(qrModules)}×${qrMinPrintCm(qrModules)} cm), senza ritagliare il bordo bianco ed evitando stampe piccole o sfocate. Con il link breve Pro il QR diventa leggero e si aggiorna senza ristampare.</div>`
+  :`<div class="ok">✓ QR pronto: stampalo almeno ${qrMinPrintCm(qrModules)}×${qrMinPrintCm(qrModules)} cm, non ritagliare il bordo bianco e provalo con la fotocamera del telefono.</div>`;
 }
 /* ---- actions ---- */
 function initEditor(){
@@ -2859,6 +2864,7 @@ function initEditor(){
  $("logo").addEventListener("change",e=>{const f=e.target.files[0];if(f)resizeImage(f,360,url=>{S.logo=url;update()})});
  $("addcat").onclick=()=>{S.cats.push({name:"Nuova categoria",items:[blankItem()]});renderCats();update()};
  $("dlcard").onclick=()=>{try{download("cartellino-qr-menu.png",cardCanvas(1200).toDataURL("image/png"))}catch(e){alert("QR troppo lungo: accorcia il menù o usa il link breve Pro.")}};
+ $("dlqrpng").onclick=()=>{try{const cv=document.createElement("canvas");drawQR(cv,menuLink(),1600,S.qrstyle);download("qr-menu.png",cv.toDataURL("image/png"))}catch(e){alert("QR troppo lungo: accorcia il menù o usa il link breve Pro.")}};
  $("dlsvg").onclick=()=>{try{download("qr-menu.svg","data:image/svg+xml;charset=utf-8,"+encodeURIComponent(qrSVG(menuLink())))}catch(e){alert("QR troppo lungo: accorcia il menù o usa il link breve Pro.")}};
  $("copylink").onclick=e=>{navigator.clipboard.writeText(menuLink()).then(()=>{e.target.textContent="✓ Link copiato";setTimeout(()=>e.target.textContent="Copia link menù",1800)})};
  $("printbtn").onclick=()=>{
